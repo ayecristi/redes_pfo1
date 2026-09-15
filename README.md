@@ -38,8 +38,8 @@ python client.py
 ```
 
 Escribí mensajes y presioná Enter; el servidor responde
-`Mensaje recibido: <timestamp>` para cada uno. Escribí `éxito` (con o sin
-tilde, mayúsculas o minúsculas) para cerrar la sesión.
+`Mensaje recibido: <mensaje> (id=<N>, <timestamp>)` para cada uno. Escribí
+`éxito` (con o sin tilde, mayúsculas o minúsculas) para cerrar la sesión.
 
 El servidor atiende múltiples clientes en simultáneo (un hilo por conexión),
 así que se pueden abrir varias terminales con `client.py` a la vez.
