@@ -51,9 +51,12 @@ def inicializar_db():
 def guardar_mensaje(contenido, ip_cliente):
     """
     Guarda un mensaje recibido en la base de datos.
-    Devuelve el timestamp generado para incluirlo en la confirmación al cliente.
+    Devuelve una tupla (id_mensaje, fecha_envio) para incluirlos en la
+    confirmación al cliente. Si falla el guardado, id_mensaje es None
+    pero igual se devuelve la fecha para no perder esa información.
     """
     fecha_envio = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    id_mensaje = None
     try:
         conexion = sqlite3.connect(DB_NAME)
         cursor = conexion.cursor()
@@ -62,12 +65,13 @@ def guardar_mensaje(contenido, ip_cliente):
             (contenido, fecha_envio, ip_cliente),
         )
         conexion.commit()
+        id_mensaje = cursor.lastrowid
         conexion.close()
     except sqlite3.Error as error:
         # Si falla el guardado no se corta la conexión: se informa el error
         # y se sigue atendiendo al cliente.
         print(f"[DB] Error al guardar el mensaje: {error}")
-    return fecha_envio
+    return id_mensaje, fecha_envio
 
 
 def manejar_cliente(conexion_cliente, direccion_cliente):
@@ -88,9 +92,14 @@ def manejar_cliente(conexion_cliente, direccion_cliente):
             mensaje = datos.decode("utf-8")
             print(f"[MENSAJE] {ip_cliente}: {mensaje}")
 
-            fecha_envio = guardar_mensaje(mensaje, ip_cliente)
+            id_mensaje, fecha_envio = guardar_mensaje(mensaje, ip_cliente)
 
-            respuesta = f"Mensaje recibido: {fecha_envio}"
+            if id_mensaje is not None:
+                respuesta = f"Mensaje recibido: {mensaje} (id={id_mensaje}, {fecha_envio})"
+            else:
+                # No se pudo guardar en la DB, pero igual confirmamos la recepción
+                respuesta = f"Mensaje recibido: {mensaje} (aviso: no se pudo guardar en DB, {fecha_envio})"
+
             conexion_cliente.sendall(respuesta.encode("utf-8"))
     except ConnectionResetError:
         print(f"[CONEXIÓN] El cliente {direccion_cliente} cerró la conexión abruptamente.")
